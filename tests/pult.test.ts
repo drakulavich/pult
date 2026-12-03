@@ -586,10 +586,11 @@ describe("pult", () => {
     const env = { ...process.env, TZ: "UTC", HOME: home, PATH: `${fakeBin}:${process.env.PATH}`, PULT_TEST_LOG: log };
     // The start is backgrounded and unwaited, so the log lands after the render returns,
     // and the shell creates the file a moment before it writes the line: wait for a
-    // line, not for the file, up to a second.
+    // line, not for the file, up to a second. After an earlier start the log already has a
+    // line, so a later start is waited for by the count it should bring (#32).
     const lines = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").filter((l) => l !== "") : []);
-    const starts = async (): Promise<string[]> => {
-      for (let i = 0; i < 20 && lines().length === 0; i++) await Bun.sleep(50);
+    const starts = async (atLeast = 1): Promise<string[]> => {
+      for (let i = 0; i < 20 && lines().length < atLeast; i++) await Bun.sleep(50);
       return lines();
     };
     return { env, starts, file: join(home, ".claude", "zapara", "status.json") };
@@ -673,7 +674,7 @@ describe("pult", () => {
     // Still stale on the next render: another start, no throttle to get wrong.
     const second = await render(opus, z.env, ["--zapara"]);
     expect(second.out.trim()).toBe("Opus │ load 36 · streak 2h46 · day 9h15");
-    expect(await z.starts()).toEqual(["status", "status"]);
+    expect(await z.starts(2)).toEqual(["status", "status"]);
     // The fresh file zapara writes is what ends the starts.
     writeFileSync(z.file, JSON.stringify(statusAt(0)) + "\n");
     const third = await render(opus, z.env, ["--zapara"]);
