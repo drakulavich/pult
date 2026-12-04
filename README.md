@@ -1,7 +1,7 @@
 <h1 align="center">pult</h1>
 
 <p align="center">
-  <a href="https://github.com/drakulavich/pult/actions/workflows/test.yml"><img src="https://github.com/drakulavich/pult/actions/workflows/test.yml/badge.svg" alt="tests"></a>
+  <a href="https://github.com/drakulavich/pult/actions/workflows/ci.yml"><img src="https://github.com/drakulavich/pult/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://bun.sh"><img src="https://img.shields.io/badge/runtime-Bun-f9f1e1?logo=bun" alt="Bun"></a>
   <a href="https://code.claude.com/docs/en/statusline"><img src="https://img.shields.io/badge/Claude%20Code-statusLine-d97757" alt="Claude Code statusLine"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
@@ -21,7 +21,7 @@ Fable 5.1 │ ctx 41% of 1M │ $4.21 · 1h30 │ +156/-23 │ 5h 24% · 7d 81% 
 
 - **Everything on one row** — nothing wraps, nothing scrolls, and sections you have no data for are simply absent
 - **Colored where it counts** — context and rate-limit percentages go yellow at 50% and red at 80%; a `*` after the branch means uncommitted tracked changes
-- **Nothing to install to run it** — a POSIX `sh` wrapper and one TypeScript file that Bun runs directly, with no build step. The only devDependency is `tsc`, which the typecheck and CI use
+- **Nothing to install to run it** — a POSIX `sh` wrapper and one TypeScript file that Bun runs directly, with no build step. The devDependencies (Biome, knip, type definitions) serve only the checks CI runs
 - **Never breaks your prompt** — a bad payload or a missing Bun prints one dim line and exits 0, so a crash can never end up in your status line
 
 ## Quick start
@@ -156,7 +156,7 @@ The status line is a bad place to fail. Claude Code prints whatever the command 
 ```sh
 bun test                          # whole suite
 bun test -t "survives an empty"   # one test by name
-bun install && bun run typecheck  # the other gate CI runs
+bun install && bun run check      # every gate CI runs
 ```
 
 The tests spawn the real script and strip ANSI before asserting, so they read the way your line does. They cover the wrapper too, since that is the part `settings.json` actually names.
