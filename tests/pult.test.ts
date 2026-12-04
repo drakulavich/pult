@@ -24,7 +24,11 @@ describe("pult", () => {
       model: { display_name: "Fable 5.1" },
       workspace: { current_dir: "/tmp", repo: { name: "kesha-voice-kit" } },
       cost: { total_cost_usd: 4.2137, total_duration_ms: 5_400_000, total_lines_added: 156, total_lines_removed: 23 },
-      context_window: { context_window_size: 1_000_000, used_percentage: 41, current_usage: { input_tokens: 8500, cache_creation_input_tokens: 5000, cache_read_input_tokens: 400_000 } },
+      context_window: {
+        context_window_size: 1_000_000,
+        used_percentage: 41,
+        current_usage: { input_tokens: 8500, cache_creation_input_tokens: 5000, cache_read_input_tokens: 400_000 },
+      },
       rate_limits: {
         five_hour: { used_percentage: 23.5, resets_at: Math.floor(Date.now() / 1000) + 7800 },
         seven_day: { used_percentage: 81, resets_at: Math.floor(Date.now() / 1000) + 299_970 },
@@ -347,7 +351,12 @@ describe("pult", () => {
     mkdirSync(bin, { recursive: true });
     writeFileSync(join(bin, "git"), `#!/bin/sh\necho "$*" >> ${log}\nexec ${Bun.which("git")} "$@"\n`, { mode: 0o755 });
     await render(payload, { ...process.env, PATH: `${bin}:${process.env.PATH}` });
-    return existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").filter((l) => l !== "") : [];
+    return existsSync(log)
+      ? readFileSync(log, "utf8")
+          .trim()
+          .split("\n")
+          .filter((l) => l !== "")
+      : [];
   };
 
   const repoRoot = resolve(import.meta.dir, "..");
@@ -588,7 +597,13 @@ describe("pult", () => {
     // and the shell creates the file a moment before it writes the line: wait for a
     // line, not for the file, up to a second. After an earlier start the log already has a
     // line, so a later start is waited for by the count it should bring (#32).
-    const lines = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").filter((l) => l !== "") : []);
+    const lines = () =>
+      existsSync(log)
+        ? readFileSync(log, "utf8")
+            .trim()
+            .split("\n")
+            .filter((l) => l !== "")
+        : [];
     const starts = async (atLeast = 1): Promise<string[]> => {
       for (let i = 0; i < 20 && lines().length < atLeast; i++) await Bun.sleep(50);
       return lines();
@@ -602,7 +617,16 @@ describe("pult", () => {
   const yesterday = () => day(Date.now() - 24 * 60 * 60_000);
   // A file as zapara writes it, with asOf this many milliseconds ago.
   const statusAt = (ago: number, over: Record<string, unknown> = {}) => ({
-    schema: 1, asOf: new Date(Date.now() - ago).toISOString(), date: day(Date.now()), hour: 15, index: 36, level: "Warming", peak: 41, activeMin: 555, streakMin: 166, ...over,
+    schema: 1,
+    asOf: new Date(Date.now() - ago).toISOString(),
+    date: day(Date.now()),
+    hour: 15,
+    index: 36,
+    level: "Warming",
+    peak: 41,
+    activeMin: 555,
+    streakMin: 166,
+    ...over,
   });
   const opus = { model: { display_name: "Opus" }, workspace: { current_dir: "/" } };
 
@@ -649,7 +673,12 @@ describe("pult", () => {
   });
 
   test("colours the load by zapara's word for it, so the thresholds live in one place", async () => {
-    for (const [level, colour] of [["Calm", "\x1b[32m"], ["Warming", "\x1b[33m"], ["Heating", "\x1b[31m"], ["Fried", "\x1b[1m\x1b[31m"]]) {
+    for (const [level, colour] of [
+      ["Calm", "\x1b[32m"],
+      ["Warming", "\x1b[33m"],
+      ["Heating", "\x1b[31m"],
+      ["Fried", "\x1b[1m\x1b[31m"],
+    ]) {
       const z = zapara(statusAt(0, { level }));
       const { raw, code } = await render(opus, z.env, ["--zapara"]);
       expect(code).toBe(0);
@@ -743,7 +772,13 @@ describe("pult", () => {
     const globalBin = join(z.env.HOME, ".bun", "bin");
     mkdirSync(globalBin, { recursive: true });
     symlinkSync(join(fakeBin!, "zapara"), join(globalBin, "zapara"));
-    const proc = Bun.spawn([wrapper, "--zapara"], { cwd: tmpdir(), stdin: "pipe", stdout: "pipe", stderr: "pipe", env: { TZ: z.env.TZ, HOME: z.env.HOME, PATH: "/usr/bin:/bin", PULT_SYSROOT: root, PULT_TEST_LOG: z.env.PULT_TEST_LOG } });
+    const proc = Bun.spawn([wrapper, "--zapara"], {
+      cwd: tmpdir(),
+      stdin: "pipe",
+      stdout: "pipe",
+      stderr: "pipe",
+      env: { TZ: z.env.TZ, HOME: z.env.HOME, PATH: "/usr/bin:/bin", PULT_SYSROOT: root, PULT_TEST_LOG: z.env.PULT_TEST_LOG },
+    });
     proc.stdin.write(JSON.stringify(opus));
     proc.stdin.end();
     const out = (await new Response(proc.stdout).text()).replace(/\x1b\[[0-9;]*m/g, "");

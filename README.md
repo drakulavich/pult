@@ -1,7 +1,7 @@
 <h1 align="center">pult</h1>
 
 <p align="center">
-  <a href="https://github.com/drakulavich/pult/actions/workflows/test.yml"><img src="https://github.com/drakulavich/pult/actions/workflows/test.yml/badge.svg" alt="tests"></a>
+  <a href="https://github.com/drakulavich/pult/actions/workflows/ci.yml"><img src="https://github.com/drakulavich/pult/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://bun.sh"><img src="https://img.shields.io/badge/runtime-Bun-f9f1e1?logo=bun" alt="Bun"></a>
   <a href="https://code.claude.com/docs/en/statusline"><img src="https://img.shields.io/badge/Claude%20Code-statusLine-d97757" alt="Claude Code statusLine"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
@@ -21,7 +21,7 @@ Fable 5.1 │ ctx 41% of 1M │ $4.21 · 1h30 │ +156/-23 │ 5h 24% · 7d 81% 
 
 - **Everything on one row** — nothing wraps, nothing scrolls, and sections you have no data for are simply absent
 - **Colored where it counts** — context and rate-limit percentages go yellow at 50% and red at 80%; a `*` after the branch means uncommitted tracked changes
-- **Nothing to install to run it** — a POSIX `sh` wrapper and one TypeScript file that Bun runs directly, with no build step. The only devDependency is `tsc`, which the typecheck and CI use
+- **Nothing to install to run it** — a POSIX `sh` wrapper and one TypeScript file that Bun runs directly, with no build step. The devDependencies (Biome, knip, type definitions) serve only the checks CI runs
 - **Never breaks your prompt** — a bad payload or a missing Bun prints one dim line and exits 0, so a crash can never end up in your status line
 
 ## Quick start
@@ -92,16 +92,16 @@ Codex-provided footer-item identifiers. The [Codex status-line source](https://g
 defines the available items; Codex may add or change them, so use `/statusline`
 to explore your installed version. Pult never changes this configuration file.
 
-| Pult / Claude Code value | Codex native equivalent | Notes |
-|---|---|---|
-| Model and reasoning effort | `model-with-reasoning` | Native equivalent |
-| Context window and current-session tokens | `context-used`, `context-window-size`, `used-tokens` | The example uses context percentage and session tokens; add window size if useful |
-| Repository and branch | `project-name`, `git-branch` | Native equivalents when available |
-| Pull request | `pull-request-number` | Native equivalent when available |
-| Changed lines | `branch-changes` | Committed branch changes relative to the default branch, not Pult's current-session totals |
-| Estimated cost | `estimated-thread-cost` | Enterprise-only and may be unavailable |
-| 5-hour / 7-day limits | `five-hour-limit`, `weekly-limit` | Codex reports remaining usage; availability is account-dependent |
-| Agent or worktree name | None | No documented equivalent |
+| Pult / Claude Code value                  | Codex native equivalent                              | Notes                                                                                      |
+| ----------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Model and reasoning effort                | `model-with-reasoning`                               | Native equivalent                                                                          |
+| Context window and current-session tokens | `context-used`, `context-window-size`, `used-tokens` | The example uses context percentage and session tokens; add window size if useful          |
+| Repository and branch                     | `project-name`, `git-branch`                         | Native equivalents when available                                                          |
+| Pull request                              | `pull-request-number`                                | Native equivalent when available                                                           |
+| Changed lines                             | `branch-changes`                                     | Committed branch changes relative to the default branch, not Pult's current-session totals |
+| Estimated cost                            | `estimated-thread-cost`                              | Enterprise-only and may be unavailable                                                     |
+| 5-hour / 7-day limits                     | `five-hour-limit`, `weekly-limit`                    | Codex reports remaining usage; availability is account-dependent                           |
+| Agent or worktree name                    | None                                                 | No documented equivalent                                                                   |
 
 Pult does not read `~/.codex` session data, scrape the TUI, modify
 `~/.codex/config.toml`, or use `notify` or hooks to imitate a Codex status-line
@@ -111,18 +111,18 @@ renderer.
 
 Left to right, with the payload field each section comes from. The fields are documented at [code.claude.com/docs/en/statusline](https://code.claude.com/docs/en/statusline).
 
-| Section | Comes from | Notes |
-|---|---|---|
-| `Fable 5.1 fast,low` | `model.display_name` | Falls back to `model.id`, then `?`, and stops at a parenthesis: the `[1m]` variant arrives as `Opus 5 (1M context)`, and the window's size is the `ctx` section's to show. Appends `fast` and the effort level unless it is `high` |
-| `ctx 41% of 1M` | `context_window` | Uses `used_percentage` when the payload has it, otherwise adds up `current_usage` against the window size. The size is printed, the token count is not |
-| `$4.21 · 1h30` | `cost.total_cost_usd`, `total_duration_ms` | A thousand dollars becomes `$1k`, a day becomes `1d0h`; the minutes go with it |
-| `+156/-23` | `cost.total_lines_added`, `total_lines_removed` | Thousands to a tenth from a thousand, `+11.1k/-348`; hidden when both are zero |
-| `5h 24% · 7d 81% ↻3d11h` | `rate_limits.five_hour`, `seven_day` | The `↻` reset time appears once a window has gone yellow, so a quiet session shows percentages alone |
+| Section                            | Comes from                                      | Notes                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Fable 5.1 fast,low`               | `model.display_name`                            | Falls back to `model.id`, then `?`, and stops at a parenthesis: the `[1m]` variant arrives as `Opus 5 (1M context)`, and the window's size is the `ctx` section's to show. Appends `fast` and the effort level unless it is `high`                                                                                                                                     |
+| `ctx 41% of 1M`                    | `context_window`                                | Uses `used_percentage` when the payload has it, otherwise adds up `current_usage` against the window size. The size is printed, the token count is not                                                                                                                                                                                                                 |
+| `$4.21 · 1h30`                     | `cost.total_cost_usd`, `total_duration_ms`      | A thousand dollars becomes `$1k`, a day becomes `1d0h`; the minutes go with it                                                                                                                                                                                                                                                                                         |
+| `+156/-23`                         | `cost.total_lines_added`, `total_lines_removed` | Thousands to a tenth from a thousand, `+11.1k/-348`; hidden when both are zero                                                                                                                                                                                                                                                                                         |
+| `5h 24% · 7d 81% ↻3d11h`           | `rate_limits.five_hour`, `seven_day`            | The `↻` reset time appears once a window has gone yellow, so a quiet session shows percentages alone                                                                                                                                                                                                                                                                   |
 | `load 36 · streak 2h46 · day 9h15` | `~/.claude/zapara/status.json`, with `--zapara` | This hour's cognitive load index from [zapara](https://github.com/drakulavich/zapara), coloured by its level, then the time since a break and the day's active time, grey until they matter; `load -` in an hour with no activity yet, all dim once the file is older than five minutes or about another day. See [Today's load from zapara](#todays-load-from-zapara) |
-| `pult:main*` | `workspace.repo.name`, then git | The payload's repo name, an empty one counting as no name, else the repository `git` reports, else the last segment of the working directory. The branch comes from `git` in that directory, so it is empty outside a repo |
-| `(wt review)` | `worktree.name`, `workspace.git_worktree` | Collapses to `(wt)` when the worktree is named after the branch already shown. Both fields are names, so either prints whole; an empty one counts as no name |
-| `PR #1150 approved` | `pr.number`, `pr.review_state` | The state is printed only when it asks for something: `approved` green, `changes_requested` red, `draft` dim. A `pending` review, which is most of them, leaves the number alone |
-| `agent explorer` | `agent.name` | |
+| `pult:main*`                       | `workspace.repo.name`, then git                 | The payload's repo name, an empty one counting as no name, else the repository `git` reports, else the last segment of the working directory. The branch comes from `git` in that directory, so it is empty outside a repo                                                                                                                                             |
+| `(wt review)`                      | `worktree.name`, `workspace.git_worktree`       | Collapses to `(wt)` when the worktree is named after the branch already shown. Both fields are names, so either prints whole; an empty one counts as no name                                                                                                                                                                                                           |
+| `PR #1150 approved`                | `pr.number`, `pr.review_state`                  | The state is printed only when it asks for something: `approved` green, `changes_requested` red, `draft` dim. A `pending` review, which is most of them, leaves the number alone                                                                                                                                                                                       |
+| `agent explorer`                   | `agent.name`                                    |                                                                                                                                                                                                                                                                                                                                                                        |
 
 Every percentage is whole and capped at 100, so the number printed is the one the colour follows, and the one the `↻` reset time appears alongside.
 
@@ -156,7 +156,7 @@ The status line is a bad place to fail. Claude Code prints whatever the command 
 ```sh
 bun test                          # whole suite
 bun test -t "survives an empty"   # one test by name
-bun install && bun run typecheck  # the other gate CI runs
+bun install && bun run check      # every gate CI runs
 ```
 
 The tests spawn the real script and strip ANSI before asserting, so they read the way your line does. They cover the wrapper too, since that is the part `settings.json` actually names.

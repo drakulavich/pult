@@ -77,9 +77,7 @@ const parse = (raw: unknown): Session => {
 const parseContext = (v: unknown): Session["context"] => {
   if (!isObj(v)) return null;
   const usage = v.current_usage;
-  const used = isObj(usage)
-    ? (num(usage.input_tokens) ?? 0) + (num(usage.cache_creation_input_tokens) ?? 0) + (num(usage.cache_read_input_tokens) ?? 0)
-    : null;
+  const used = isObj(usage) ? (num(usage.input_tokens) ?? 0) + (num(usage.cache_creation_input_tokens) ?? 0) + (num(usage.cache_read_input_tokens) ?? 0) : null;
   const size = num(v.context_window_size);
   const computed = used && size ? Math.min(100, (100 * used) / size) : 0;
   return { pct: percent(v.used_percentage) ?? Math.round(computed), size };
@@ -245,7 +243,12 @@ const refreshLoad = (home: string): void => {
   const zapara = Bun.which("zapara");
   if (!zapara) return;
   try {
-    Bun.spawnSync(["sh", "-c", '"$0" "$@" </dev/null >/dev/null 2>&1 &', zapara, "status"], { stdin: "ignore", stdout: "ignore", stderr: "ignore", env: { ...process.env, HOME: home } });
+    Bun.spawnSync(["sh", "-c", '"$0" "$@" </dev/null >/dev/null 2>&1 &', zapara, "status"], {
+      stdin: "ignore",
+      stdout: "ignore",
+      stderr: "ignore",
+      env: { ...process.env, HOME: home },
+    });
   } catch {
     // spawnSync throws rather than exiting non-zero when sh is not on PATH.
   }
@@ -265,7 +268,17 @@ const loadSeg = (l: Load, fresh: boolean): string => {
   const text = `load ${l.index ?? "-"}`;
   const once = (min: number, at: [number, number], s: string) => (!fresh ? dim(s) : min >= at[1] ? red(s) : min >= at[0] ? yellow(s) : dim(s));
   const bits = [
-    !fresh ? dim(text) : l.level === "Fried" ? bold(red(text)) : l.level === "Heating" ? red(text) : l.level === "Warming" ? yellow(text) : l.level === "Calm" ? green(text) : dim(text),
+    !fresh
+      ? dim(text)
+      : l.level === "Fried"
+        ? bold(red(text))
+        : l.level === "Heating"
+          ? red(text)
+          : l.level === "Warming"
+            ? yellow(text)
+            : l.level === "Calm"
+              ? green(text)
+              : dim(text),
     l.streakMin ? once(l.streakMin, [STREAK_YELLOW, STREAK_RED], `streak ${dur(l.streakMin * 60_000)}`) : null,
     l.activeMin ? once(l.activeMin, [DAY_YELLOW, DAY_RED], `day ${dur(l.activeMin * 60_000)}`) : null,
   ].filter((b) => b !== null);

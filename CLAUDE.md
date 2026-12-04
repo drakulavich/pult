@@ -37,5 +37,5 @@ around it: that is how a line earns its place, or how the code earns a fix.
   not flake, and it is the only thing watching the output as a whole.
 
 Bun runs `pult.ts` directly: no build, and nothing to install to run it or to
-run the tests. The one devDependency is `tsc`, which `bun run typecheck` and CI
-use to hold the rule above.
+run the tests. The devDependencies are the checks: `bun run typecheck` and CI
+use `bun check` to hold the rule above, and `bun run lint` runs Biome and knip.

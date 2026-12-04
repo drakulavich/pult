@@ -19,11 +19,15 @@
   ],
   "type": "module",
   "scripts": {
-    "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "test": "bun test --randomize",
+    "typecheck": "bun check --no-script",
+    "lint": "bun fmt --check && biome ci && knip --include files,exports,types",
+    "fmt": "bun fmt",
+    "check": "bun run typecheck && bun run lint && bun run test"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.3",
     "@types/bun": "^1.4.0",
-    "typescript": "^7.0.2"
+    "knip": "6.38.0"
   }
 }
