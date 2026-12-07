@@ -74,8 +74,7 @@ const parse = (raw: unknown, compactWindow: number | null = null): Session => {
   };
 };
 
-// Claude Code counts used_percentage against the auto-compact window, so the line names that window
-// when one is set below the model's; total_input_tokens is the count both percentages come from.
+// Claude Code counts used_percentage against the auto-compact window, not context_window_size.
 const parseContext = (v: unknown, compactWindow: number | null): Session["context"] => {
   if (!isObj(v)) return null;
   const usage = v.current_usage;
@@ -87,8 +86,6 @@ const parseContext = (v: unknown, compactWindow: number | null): Session["contex
   return { pct: percent(v.used_percentage) ?? 0, size };
 };
 
-// The window Claude Code compacts at, as it settles it: the variable, then the user's settings.
-// Null when auto-compact is off or nothing sets it.
 const readCompactWindow = (home: string, env: Record<string, string | undefined>): number | null => {
   const read = (path: string): Record<string, unknown> => {
     try {
