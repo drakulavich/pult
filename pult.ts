@@ -37,7 +37,7 @@ const bool = (v: unknown): boolean => v === true;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 const obj = (v: unknown): Record<string, unknown> => (isObj(v) ? v : {});
 
-const parse = (raw: unknown): Session => {
+const parse = (raw: unknown, compactWindow: number | null = null): Session => {
   const p = obj(raw);
   const model = obj(p.model);
   const workspace = obj(p.workspace);
@@ -60,7 +60,7 @@ const parse = (raw: unknown): Session => {
   return {
     model: name.split(" (")[0]!,
     flags: [bool(p.fast_mode) ? "fast" : null, effort && effort !== "high" ? effort : null].filter((f) => f !== null),
-    context: parseContext(p.context_window),
+    context: parseContext(p.context_window, compactWindow),
     cost: parseCost(p.cost),
     lines: parseLines(p.cost),
     limits: [window("5h", limits.five_hour), window("7d", limits.seven_day)].filter((w) => w !== null),
@@ -74,13 +74,31 @@ const parse = (raw: unknown): Session => {
   };
 };
 
-const parseContext = (v: unknown): Session["context"] => {
+// Claude Code counts used_percentage against the auto-compact window, not context_window_size.
+const parseContext = (v: unknown, compactWindow: number | null): Session["context"] => {
   if (!isObj(v)) return null;
+  const model = num(v.context_window_size);
+  const size = compactWindow !== null && (model === null || compactWindow < model) ? compactWindow : model;
+  const total = num(v.total_input_tokens);
+  if (total !== null && size) return { pct: Math.round(Math.min(100, (100 * total) / size)), size };
   const usage = v.current_usage;
   const used = isObj(usage) ? (num(usage.input_tokens) ?? 0) + (num(usage.cache_creation_input_tokens) ?? 0) + (num(usage.cache_read_input_tokens) ?? 0) : null;
-  const size = num(v.context_window_size);
   const computed = used && size ? Math.min(100, (100 * used) / size) : 0;
   return { pct: percent(v.used_percentage) ?? Math.round(computed), size };
+};
+
+const readCompactWindow = (home: string, env: Record<string, string | undefined>): number | null => {
+  const read = (path: string): Record<string, unknown> => {
+    try {
+      return obj(JSON.parse(readFileSync(path, "utf8")));
+    } catch {
+      return {};
+    }
+  };
+  if (read(join(home, ".claude.json")).autoCompactEnabled === false) return null;
+  const fromEnv = Number(env.CLAUDE_CODE_AUTO_COMPACT_WINDOW);
+  const window = Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : num(read(join(home, ".claude", "settings.json")).autoCompactWindow);
+  return window && window > 0 ? window : null;
 };
 
 const parseCost = (v: unknown): Session["cost"] => {
@@ -294,7 +312,7 @@ let s: Session;
 try {
   const raw: unknown = JSON.parse(await Bun.stdin.text());
   if (!isObj(raw)) throw new Error("not a payload");
-  s = parse(raw);
+  s = parse(raw, readCompactWindow(process.env.HOME || homedir(), process.env));
 } catch {
   console.log(dim("statusline: no payload"));
   process.exit(0);
