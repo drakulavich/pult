@@ -77,13 +77,14 @@ const parse = (raw: unknown, compactWindow: number | null = null): Session => {
 // Claude Code counts used_percentage against the auto-compact window, not context_window_size.
 const parseContext = (v: unknown, compactWindow: number | null): Session["context"] => {
   if (!isObj(v)) return null;
-  const usage = v.current_usage;
-  const used = isObj(usage) ? (num(usage.input_tokens) ?? 0) + (num(usage.cache_creation_input_tokens) ?? 0) + (num(usage.cache_read_input_tokens) ?? 0) : null;
   const model = num(v.context_window_size);
   const size = compactWindow !== null && (model === null || compactWindow < model) ? compactWindow : model;
-  const tokens = num(v.total_input_tokens) ?? used;
-  if (tokens !== null && size) return { pct: Math.round(Math.min(100, (100 * tokens) / size)), size };
-  return { pct: percent(v.used_percentage) ?? 0, size };
+  const total = num(v.total_input_tokens);
+  if (total !== null && size) return { pct: Math.round(Math.min(100, (100 * total) / size)), size };
+  const usage = v.current_usage;
+  const used = isObj(usage) ? (num(usage.input_tokens) ?? 0) + (num(usage.cache_creation_input_tokens) ?? 0) + (num(usage.cache_read_input_tokens) ?? 0) : null;
+  const computed = used && size ? Math.min(100, (100 * used) / size) : 0;
+  return { pct: percent(v.used_percentage) ?? Math.round(computed), size };
 };
 
 const readCompactWindow = (home: string, env: Record<string, string | undefined>): number | null => {

@@ -199,6 +199,21 @@ describe("pult", () => {
       expect(out).toContain("ctx 70% of 560k │");
     });
 
+    test("larger than the model's window, gives way to the model's", async () => {
+      const small = { model: { display_name: "Opus" }, context_window: { total_input_tokens: 100_000, context_window_size: 200_000 } };
+      const { out } = await render(small, { ...base, HOME: home({ autoCompactWindow: 431_000 }) });
+      expect(out).toContain("ctx 50% of 200k │");
+    });
+
+    test("without total_input_tokens, an unusable current_usage leaves used_percentage standing", async () => {
+      const bare = {
+        model: { display_name: "Opus" },
+        context_window: { used_percentage: 45, context_window_size: 200_000, current_usage: { input_tokens: "x" } },
+      };
+      const { out } = await render(bare, { ...base, HOME: home(undefined) });
+      expect(out).toContain("ctx 45% of 200k │");
+    });
+
     test("with auto-compact off, the line counts against the model's window", async () => {
       const { out } = await render(payload, { ...base, HOME: home({ autoCompactWindow: 431_000 }, { autoCompactEnabled: false }) });
       expect(out).toContain("ctx 39% of 1M │");
