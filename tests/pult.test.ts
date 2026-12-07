@@ -7,9 +7,15 @@ const script = resolve(import.meta.dir, "..", "pult.ts");
 const wrapper = resolve(import.meta.dir, "..", "pult");
 
 type Env = Record<string, string | undefined>;
+const bareHome = mkdtempSync(join(tmpdir(), "pult-home-"));
 
 async function render(payload: unknown, env?: Env, args: string[] = []): Promise<{ out: string; raw: string; err: string; code: number }> {
-  const proc = Bun.spawn([process.execPath, script, ...args], { stdin: "pipe", stdout: "pipe", stderr: "pipe", ...(env ? { env } : {}) });
+  const proc = Bun.spawn([process.execPath, script, ...args], {
+    stdin: "pipe",
+    stdout: "pipe",
+    stderr: "pipe",
+    env: env ?? { ...process.env, HOME: bareHome },
+  });
   proc.stdin.write(typeof payload === "string" ? payload : JSON.stringify(payload));
   proc.stdin.end();
   const raw = await new Response(proc.stdout).text();
@@ -170,6 +176,38 @@ describe("pult", () => {
     const unsized = await render({ model: { display_name: "Opus" }, context_window: { used_percentage: 9, current_usage: { input_tokens: 18_000 } } });
     expect(unsized.out).toContain("ctx 9% │");
     expect(unsized.out).not.toContain("18k");
+  });
+
+  describe("the auto-compact window", () => {
+    const payload = { model: { display_name: "Opus" }, context_window: { used_percentage: 91, total_input_tokens: 392_000, context_window_size: 1_000_000 } };
+    const home = (settings: unknown, claudeJson?: unknown) => {
+      const h = mkdtempSync(join(tmpdir(), "pult-compact-"));
+      mkdirSync(join(h, ".claude"));
+      if (settings !== undefined) writeFileSync(join(h, ".claude", "settings.json"), JSON.stringify(settings));
+      if (claudeJson !== undefined) writeFileSync(join(h, ".claude.json"), JSON.stringify(claudeJson));
+      return h;
+    };
+    const base = { PATH: process.env.PATH, TZ: "UTC" };
+
+    test("set in settings.json, is the window the line names and counts against", async () => {
+      const { out } = await render(payload, { ...base, HOME: home({ autoCompactWindow: 431_000 }) });
+      expect(out).toContain("ctx 91% of 431k │");
+    });
+
+    test("set by CLAUDE_CODE_AUTO_COMPACT_WINDOW, wins over settings.json", async () => {
+      const { out } = await render(payload, { ...base, HOME: home({ autoCompactWindow: 431_000 }), CLAUDE_CODE_AUTO_COMPACT_WINDOW: "560000" });
+      expect(out).toContain("ctx 70% of 560k │");
+    });
+
+    test("with auto-compact off, the line counts against the model's window", async () => {
+      const { out } = await render(payload, { ...base, HOME: home({ autoCompactWindow: 431_000 }, { autoCompactEnabled: false }) });
+      expect(out).toContain("ctx 39% of 1M │");
+    });
+
+    test("unset, the line counts total_input_tokens against the model's window, not used_percentage", async () => {
+      const { out } = await render(payload, { ...base, HOME: home(undefined) });
+      expect(out).toContain("ctx 39% of 1M │");
+    });
   });
 
   test("hides the reset time while a rate-limit window is still green", async () => {
