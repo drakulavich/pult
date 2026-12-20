@@ -16,8 +16,8 @@ async function render(payload: unknown, env?: Env, args: string[] = []): Promise
     stderr: "pipe",
     env: env ?? { ...process.env, HOME: bareHome },
   });
-  proc.stdin.write(typeof payload === "string" ? payload : JSON.stringify(payload));
-  proc.stdin.end();
+  void proc.stdin.write(typeof payload === "string" ? payload : JSON.stringify(payload));
+  void proc.stdin.end();
   const raw = await new Response(proc.stdout).text();
   const err = await new Response(proc.stderr).text();
   const out = raw.replace(/\x1b\[[0-9;]*m/g, "");
@@ -288,7 +288,7 @@ describe("pult", () => {
 
   test("says how to use it instead of blocking when asked for help", async () => {
     const proc = Bun.spawn([process.execPath, script, "--help"], { stdin: "pipe", stdout: "pipe" });
-    proc.stdin.end();
+    void proc.stdin.end();
     const out = (await new Response(proc.stdout).text()).replace(/\x1b\[[0-9;]*m/g, "");
     expect(await proc.exited).toBe(0);
     expect(out).toContain("stdin");
@@ -564,8 +564,8 @@ describe("pult", () => {
   // it runs outside any shell profile, where PATH and the clone's location vary.
   async function wrap(bin: string, env: Record<string, string>): Promise<{ out: string; code: number }> {
     const proc = Bun.spawn([bin], { cwd: tmpdir(), stdin: "pipe", stdout: "pipe", stderr: "pipe", env });
-    proc.stdin.write(JSON.stringify({ model: { display_name: "Opus" } }));
-    proc.stdin.end();
+    void proc.stdin.write(JSON.stringify({ model: { display_name: "Opus" } }));
+    void proc.stdin.end();
     const out = (await new Response(proc.stdout).text()).replace(/\x1b\[[0-9;]*m/g, "");
     return { out, code: await proc.exited };
   }
@@ -832,8 +832,8 @@ describe("pult", () => {
       stderr: "pipe",
       env: { TZ: z.env.TZ, HOME: z.env.HOME, PATH: "/usr/bin:/bin", PULT_SYSROOT: root, PULT_TEST_LOG: z.env.PULT_TEST_LOG },
     });
-    proc.stdin.write(JSON.stringify(opus));
-    proc.stdin.end();
+    void proc.stdin.write(JSON.stringify(opus));
+    void proc.stdin.end();
     const out = (await new Response(proc.stdout).text()).replace(/\x1b\[[0-9;]*m/g, "");
     expect(await proc.exited).toBe(0);
     expect(out.trim()).toBe("Opus │ load 36 · streak 2h46 · day 9h15");

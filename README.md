@@ -21,7 +21,7 @@ Fable 5.1 │ ctx 41% of 1M │ $4.21 · 1h30 │ +156/-23 │ 5h 24% · 7d 81% 
 
 - **Everything on one row** — nothing wraps, nothing scrolls, and sections you have no data for are simply absent
 - **Colored where it counts** — context and rate-limit percentages go yellow at 50% and red at 80%; a `*` after the branch means uncommitted tracked changes
-- **Nothing to install to run it** — a POSIX `sh` wrapper and one TypeScript file that Bun runs directly, with no build step. The devDependencies (Biome, knip, type definitions) serve only the checks CI runs
+- **Nothing to install to run it** — a POSIX `sh` wrapper and one TypeScript file that Bun runs directly, with no build step. The devDependencies (knip, type definitions) serve only the checks CI runs
 - **Never breaks your prompt** — a bad payload or a missing Bun prints one dim line and exits 0, so a crash can never end up in your status line
 
 ## Quick start

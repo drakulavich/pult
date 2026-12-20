@@ -21,12 +21,11 @@
   "scripts": {
     "test": "bun test --randomize",
     "typecheck": "bun check --no-script",
-    "lint": "bun fmt --check && biome ci && knip --include files,exports,types",
+    "lint": "bun fmt --check && bun lint --no-script && knip --include files,exports,types",
     "fmt": "bun fmt",
     "check": "bun run typecheck && bun run lint && bun run test"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.3",
     "@types/bun": "^1.4.0",
     "knip": "6.38.0"
   }
