@@ -21,7 +21,7 @@
   "scripts": {
     "test": "bun test --randomize",
     "typecheck": "bun check --no-script",
-    "lint": "bun fmt --check && bun lint --no-script && knip --include files,exports,types",
+    "lint": "bun fmt --check && bun lint --no-script && knip --include files,exports,types,dependencies",
     "fmt": "bun fmt",
     "check": "bun run typecheck && bun run lint && bun run test"
   },
